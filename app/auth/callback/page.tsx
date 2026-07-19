@@ -3,7 +3,6 @@
 import { useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
-import Image from 'next/image'
 
 export default function AuthCallbackPage() {
   const router = useRouter()
@@ -13,19 +12,14 @@ export default function AuthCallbackPage() {
     const handle = async () => {
       const query = new URLSearchParams(window.location.search)
       const hash = window.location.hash
-      const next = query.get('next') ?? '/onboarding'
-      const typeParam = query.get('type')
+      const next = query.get('next') ?? '/caixa'
 
       // PKCE flow: code em query param
       const code = query.get('code')
       if (code) {
         const { error } = await supabase.auth.exchangeCodeForSession(code)
         if (!error) {
-          if (typeParam === 'invite') {
-            router.replace('/recuperar-password/nova?tipo=convite')
-          } else {
-            router.replace(next)
-          }
+          router.replace(next)
           return
         }
       }
@@ -48,19 +42,12 @@ export default function AuthCallbackPage() {
         }
 
         if (accessToken && refreshToken) {
-          const hashType = params.get('type')
           const { error: sessionError } = await supabase.auth.setSession({
             access_token: accessToken,
             refresh_token: refreshToken,
           })
           if (!sessionError) {
-            // Supabase usa 'signup' no hash para invites em implicit flow, não 'invite'
-            // Verificar também typeParam da nossa redirectTo query string (?type=invite)
-            if (hashType === 'invite' || typeParam === 'invite') {
-              router.replace('/recuperar-password/nova?tipo=convite')
-            } else {
-              router.replace(next)
-            }
+            router.replace(next)
             return
           }
         }
@@ -73,9 +60,11 @@ export default function AuthCallbackPage() {
   }, [])
 
   return (
-    <div className="min-h-screen flex flex-col items-center justify-center gap-4 bg-[#fcf9f3]">
-      <Image src="/images/Logo_F_.png" alt="Fatura+" width={48} height={48} />
-      <p className="text-sm text-gray-500">A validar o teu acesso...</p>
+    <div className="min-h-screen flex flex-col items-center justify-center gap-4" style={{ backgroundColor: '#EFE9DC' }}>
+      <span className="font-serif italic font-bold text-2xl" style={{ color: '#21201C' }}>
+        Fatura<span style={{ color: '#A47C2B' }}>+</span>
+      </span>
+      <p className="text-sm" style={{ color: '#6B6558' }}>A validar o teu acesso...</p>
     </div>
   )
 }
