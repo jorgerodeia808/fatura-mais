@@ -54,6 +54,7 @@ export async function middleware(request: NextRequest) {
 
   const hostname = request.headers.get('host') ?? ''
   const isAdminSubdomain = hostname.startsWith('admin.')
+  const isCRMSubdomain = hostname.startsWith('crm.')
 
   if (isAdminSubdomain) {
     const ADMIN_EMAILS = (process.env.ADMIN_EMAILS ?? 'jorgerodeia808@gmail.com')
@@ -70,6 +71,30 @@ export async function middleware(request: NextRequest) {
     }
     if (request.nextUrl.pathname === '/' || request.nextUrl.pathname === '') {
       url.pathname = '/admin/pedidos'
+      return NextResponse.redirect(url)
+    }
+    return supabaseResponse
+  }
+
+  if (isCRMSubdomain) {
+    const pathname = request.nextUrl.pathname
+    const publicPaths = ['/login', '/auth/callback', '/auth/relay', '/recuperar-password', '/recuperar-password/nova']
+    if (publicPaths.some(p => pathname.startsWith(p))) return supabaseResponse
+
+    const ADMIN_EMAILS = (process.env.ADMIN_EMAILS ?? 'jorgerodeia808@gmail.com')
+      .split(',').map(e => e.trim().toLowerCase())
+    const url = request.nextUrl.clone()
+    if (!user) {
+      url.pathname = '/login'
+      return NextResponse.redirect(url)
+    }
+    if (!user.email || !ADMIN_EMAILS.includes(user.email.toLowerCase())) {
+      url.pathname = '/login'
+      url.searchParams.set('erro', 'sem_acesso')
+      return NextResponse.redirect(url)
+    }
+    if (!pathname.startsWith('/crm')) {
+      url.pathname = '/crm'
       return NextResponse.redirect(url)
     }
     return supabaseResponse

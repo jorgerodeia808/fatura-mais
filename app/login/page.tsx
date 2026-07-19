@@ -51,7 +51,8 @@ export default function LoginPage() {
       return
     }
 
-    router.push('/dashboard')
+    const isCRM = typeof window !== 'undefined' && window.location.hostname.startsWith('crm.')
+    router.push(isCRM ? '/crm' : '/dashboard')
     router.refresh()
   }
 
